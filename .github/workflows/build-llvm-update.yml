@@ -42,6 +42,19 @@ jobs:
           ref: main
           persist-credentials: false
 
+      - name: Install Nix
+        uses: ./.github/actions/setup-nix-github-auth
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install GitHub CLI
+        shell: bash
+        run: |
+          gh_link="$RUNNER_TEMP/llvm-update-gh"
+          nix build --inputs-from . --out-link "$gh_link" nixpkgs#gh
+          "$gh_link/bin/gh" --version
+          printf '%s\n' "$gh_link/bin" >> "$GITHUB_PATH"
+
       - name: Confirm this is the current trusted candidate
         id: candidate
         uses: ./.github/actions/confirm-llvm-candidate
@@ -64,12 +77,6 @@ jobs:
         with:
           base-ref: ${{ github.event.pull_request.base.ref }}
           event-sha: ${{ github.event.pull_request.head.sha }}
-
-      - name: Install Nix
-        if: steps.candidate.outputs.eligible == 'true'
-        uses: ./.github/actions/setup-nix-github-auth
-        with:
-          github-access-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure Cachix publishing
         if: steps.candidate.outputs.eligible == 'true'
